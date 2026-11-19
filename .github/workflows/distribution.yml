@@ -1,0 +1,44 @@
+name: Save the optimized private distribution
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/distribution.yml', 'earth.js', 'earth.css', 'index.html', 'tools/compact.py']
+permissions:
+  actions: read
+  contents: write
+concurrency: private-distribution
+jobs:
+  store:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: earth-private-photos
+          path: _site
+          run-id: 44539414764
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: earth-private-photos
+          path: previous
+          run-id: 44538520563
+          github-token: ${{ github.token }}
+      - run: python tools/restore_covers.py _site previous && python -m pip install Pillow && python tools/compact.py _site
+      - name: Store gallery assets on the private distribution branch
+        run: |
+          if git ls-remote --exit-code origin refs/heads/private-dist; then
+            git fetch origin private-dist
+            git worktree add -b private-dist /tmp/dist FETCH_HEAD
+          else
+            git worktree add --orphan -b private-dist /tmp/dist
+          fi
+          mkdir -p /tmp/dist/site
+          cp -a _site/. /tmp/dist/site/
+          cp deploy/wrangler.jsonc /tmp/dist/
+          cd /tmp/dist
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add .
+          git diff --cached --quiet || git commit -m "Store gallery built from ${GITHUB_SHA}"
+          git push origin HEAD:private-dist
