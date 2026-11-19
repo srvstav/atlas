@@ -28,6 +28,7 @@ jobs:
           run-id: 44538520563
           github-token: ${{ github.token }}
       - run: python tools/restore_covers.py _site previous
+      - run: python -m pip install Pillow && python tools/compact.py _site
       - run: npm install --prefix /tmp/lh lighthouse@12.8.2
       - run: node tools/audit.mjs ${{ matrix.device }}
       - uses: actions/upload-artifact@v4

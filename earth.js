@@ -25,22 +25,32 @@ function loadCover(img, cover, priority) {
     if (fallback < row.photos.length) img.src = row.photos[fallback++].img;
     else { img.onerror = null; img.alt = cover[1] + ' — photograph unavailable' }
   };
-  if(cover[3].startsWith("photos/")){img.sizes="(min-width:1150px) 16vw, (min-width:720px) 25vw, 33vw";img.srcset=cover[3]+" 320w, "+cover[3].replace("-320.webp","-640.webp")+" 640w";}
+  if(cover[3].startsWith("photos/")){img.sizes="(min-width:1150px) 16vw, (min-width:720px) 25vw, (max-width:599px) 32vw, 33vw";img.srcset=(cover[3].startsWith("photos/") && typeof compactCovers!=="undefined" ? cover[3].replace("-320.webp","-208.webp")+" 208w, " : "")+cover[3]+" 320w, "+cover[3].replace("-320.webp","-640.webp")+" 640w";}
+  if(typeof compactCovers!=="undefined" && cover[3].startsWith("photos/") && matchMedia("(max-width:540px)").matches){
+    img.removeAttribute("srcset"); img.src=cover[3].replace("-320.webp","-208.webp"); return;
+  }
   img.src = cover[3].startsWith('/thumb/') && img.clientWidth * devicePixelRatio <= 320 ? cover[3]+'?size=small' : cover[3];
 }
 const ahead = new IntersectionObserver(entries => {
   for (const e of entries) if (e.isIntersecting) {const img=e.target; ahead.unobserve(img); if(!img.dataset.loaded)loadCover(img,collection[+img.dataset.index],'auto')}
-},{rootMargin:navigator.connection?.saveData?'100px':'850px'});
+},{rootMargin:navigator.connection?.saveData?'40px':'220px'});
 function draw(){
   current = collection.filter(c=>!$('region').value || c[2] === $('region').value);
-  const visible = new Set(current.map(c=>c[0]));
-  for (const f of $('wall').children) f.hidden = !visible.has(f.dataset.id);
+  ahead.disconnect(); $('wall').replaceChildren(); cursor=0; appendBatch();
 }
-for (const [i, c] of collection.entries()){
-  const f=document.createElement('figure'),b=document.createElement('button'),im=new Image(),cap=document.createElement('figcaption');
-  f.dataset.id=c[0];b.className='tile';b.setAttribute('aria-label','View '+c[1]);im.alt=c[1];im.referrerPolicy='no-referrer';im.decoding='async';im.dataset.index=i;
-  b.append(im);cap.textContent=c[1];f.append(b,cap);$('wall').append(f);
-  b.onclick=()=>openPlace(c,0);if(i<3)loadCover(im,c,'high');else ahead.observe(im);
+let cursor=0;
+const more=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting))appendBatch()},{rootMargin:'500px'});
+function appendBatch(){
+  more.disconnect();
+  const fragment=document.createDocumentFragment();
+  for(const c of current.slice(cursor,cursor+24)){
+    const f=document.createElement('figure'),b=document.createElement('button'),im=new Image(),cap=document.createElement('figcaption');
+    b.className='tile';b.setAttribute('aria-label','View '+c[1]);im.alt=c[1];im.decoding='async';im.dataset.index=collection.indexOf(c);
+    b.append(im);cap.textContent=c[1];f.append(b,cap);fragment.append(f);
+    b.onclick=()=>openPlace(c,0);if(cursor++<3)loadCover(im,c,'high');else ahead.observe(im);
+  }
+  $('wall').append(fragment);
+  if(cursor<current.length)more.observe($('wall').lastElementChild);
 }
 draw();$('region').onchange=draw;
 async function openPlace(cover,j){
