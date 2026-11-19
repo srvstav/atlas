@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['places.json', 'tools/build.py', '.github/workflows/thumbnails.yml']
+    paths: ['places.json', 'tools/build.py', 'tools/finish.py', '.github/workflows/thumbnails.yml']
 permissions:
   contents: read
 jobs:

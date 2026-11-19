@@ -62,5 +62,8 @@ def main():
     payload=[[r['id'],r['name'],r['group'],url] for r,url in zip(rows,covers)]
     js=(ROOT/'earth.js').read_text().replace('/*COVERS*/[]',json.dumps(payload,ensure_ascii=False,separators=(',',':')))
     (OUT/'earth.js').write_text(js)
+    if not opts.linked:
+        from finish import finish
+        finish(OUT,rows,covers)
     print(f'{len(rows)} places, {sum(u.startswith("photos/") for u in covers)} locally optimized covers.')
 if __name__=='__main__':main()
