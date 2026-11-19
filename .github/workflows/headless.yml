@@ -1,0 +1,36 @@
+name: Headless gallery performance
+on:
+  push:
+    paths: ['.github/workflows/headless.yml', 'tools/audit.mjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        device: [mobile, desktop]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: earth-private-photos
+          path: _site
+          run-id: 44539414764
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: earth-private-photos
+          path: previous
+          run-id: 44538520563
+          github-token: ${{ github.token }}
+      - run: python tools/restore_covers.py _site previous
+      - run: npm install --prefix /tmp/lh lighthouse@12.8.2
+      - run: node tools/audit.mjs ${{ matrix.device }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: headless-${{ matrix.device }}
+          path: reports
